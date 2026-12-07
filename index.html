@@ -1055,7 +1055,7 @@
 
     const CLIENT_ID = 'c_' + Math.random().toString(36).slice(2, 10);
     const IS_PUBLIC_PATIENT_VIEW = (typeof window !== 'undefined' && (window.location.search.includes('view=patient') || window.location.pathname.endsWith('/book')));
-    const IS_SERVER_MODE = (typeof window !== 'undefined' && (window.__CLINIC_SERVER__ === true || window.location.port === '3000' || window.location.hostname.endsWith('.ts.net') || window.location.hostname.endsWith('.onrender.com')));
+    const IS_SERVER_MODE = (typeof window !== 'undefined' && (window.__CLINIC_SERVER__ === true || window.location.port === '3000' || window.location.hostname.endsWith('.railway.app') || window.location.hostname.endsWith('.onrender.com') || (window.location.protocol === 'https:' && !window.location.hostname.includes('google') && !window.location.hostname.includes('usercontent'))));
     let isRemoteSyncing = false;
     let hasLoadedFromServer = false;
     let serverLanUrl = '';
@@ -1076,7 +1076,20 @@
     function initServerSync() {
       const pill = document.getElementById('wifi-status-pill');
       if (!IS_SERVER_MODE) return;
-      if (pill) pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Laptop DB Live</span>`;
+      if (pill) pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Cloud / DB Live</span>`;
+      if (IS_PUBLIC_PATIENT_VIEW) {
+        fetch('/api/public/info?t=' + Date.now()).then(r => r.json()).then(info => {
+          if (info && Array.isArray(info.doctors)) {
+            state.doctors = info.doctors;
+            state.services = [{ id: 's1', name: 'Dental Exam', price: info.examPrice || 400 }];
+            state.appointments = (info.bookedSlots || []).map((sl, i) => ({ id: 'bk_' + i, doctorId: sl.doctorId, date: sl.date, time: sl.time, status: 'booked' }));
+            renderDoctorControls();
+            renderServicesPricing();
+            updateOnlineTimeSlots();
+          }
+        }).catch(() => {});
+        return;
+      }
       try {
         fetch('/api/full-state?t=' + Date.now()).then(r => r.json()).then(data => {
           hasLoadedFromServer = true;
