@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: altahhan-dental-clinics
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
